@@ -311,21 +311,31 @@ export async function setViewerOffer(pc, display, fps, codec, preferHdr = false)
   return { hevcLevel: preferHdr ? (verifiedMain10Level ?? verifiedMainLevel) : verifiedMainLevel };
 }
 
-export function createJitterBufferController(pc, isActive) {
+export function createJitterBufferController(pc, isActive, options = {}) {
+  const isNativeWebKit =
+    options.isNativeWebKit ?? (typeof window !== 'undefined' && window.__macRemoteNativeViewer === true);
+  const onDecodeStall = typeof options.onDecodeStall === 'function' ? options.onDecodeStall : null;
   let videoReceiver = null;
   let targetMs = null;
   let timer = null;
+  let prevVideo = null;
+  let stallStreak = 0;
   const apply = (ms) => {
     if (!videoReceiver || targetMs === ms) return;
     targetMs = ms;
     if ('playoutDelayHint' in videoReceiver) videoReceiver.playoutDelayHint = ms === null ? null : ms / 1000;
     if ('jitterBufferTarget' in videoReceiver) videoReceiver.jitterBufferTarget = ms;
   };
-  const stop = () => {
+  const clearTimer = () => {
     if (timer) {
       clearTimeout(timer);
       timer = null;
     }
+  };
+  const stop = () => {
+    clearTimer();
+    prevVideo = null;
+    stallStreak = 0;
   };
   const probe = async () => {
     if (!isActive() || !videoReceiver || pc.connectionState !== 'connected') return;
@@ -333,28 +343,62 @@ export function createJitterBufferController(pc, isActive) {
       const report = await pc.getStats();
       if (!isActive()) return;
       let pair = null;
+      let inboundVideo = null;
       for (const r of report.values()) {
-        if (r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) {
+        if (!pair && r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) {
           pair = r;
-          break;
+        } else if (!inboundVideo && r.type === 'inbound-rtp' && (r.kind === 'video' || r.mediaType === 'video')) {
+          inboundVideo = r;
         }
       }
       const rttMs = Number.isFinite(pair?.currentRoundTripTime) ? pair.currentRoundTripTime * 1000 : null;
-      if (rttMs !== null) {
+      if (isNativeWebKit) {
+        if (rttMs !== null) {
+          apply(rttMs >= 80 ? 50 : 20);
+        }
+      } else if (rttMs !== null) {
         if (rttMs >= 80) apply(50);
         else if (rttMs >= 20) apply(30);
         else if (rttMs < 3) apply(0);
         else if (rttMs < 15) apply(null);
       }
+      if (isNativeWebKit && onDecodeStall && inboundVideo) {
+        const cur = {
+          framesReceived: Number(inboundVideo.framesReceived || 0),
+          framesDecoded: Number(inboundVideo.framesDecoded || 0),
+          jbDelay: Number(inboundVideo.jitterBufferDelay || 0),
+          jbEmitted: Number(inboundVideo.jitterBufferEmittedCount || 0),
+        };
+        if (prevVideo) {
+          const dRecv = cur.framesReceived - prevVideo.framesReceived;
+          const dDec = cur.framesDecoded - prevVideo.framesDecoded;
+          const dEmit = cur.jbEmitted - prevVideo.jbEmitted;
+          const avgJbMs = dEmit >= 10 ? ((cur.jbDelay - prevVideo.jbDelay) / dEmit) * 1000 : 0;
+          const stalled = (dRecv >= 10 && dDec === 0) || avgJbMs > 350;
+          if (stalled) {
+            stallStreak++;
+            if (stallStreak >= 2) {
+              stallStreak = 0;
+              prevVideo = null;
+              onDecodeStall(avgJbMs > 350 ? 'jitter-bloat' : 'decode-stall');
+              return;
+            }
+          } else {
+            stallStreak = 0;
+          }
+        }
+        prevVideo = cur;
+      }
     } catch {}
   };
   const schedule = (delayMs, step = 0) => {
-    stop();
+    clearTimer();
     if (!isActive() || pc.connectionState !== 'connected') return;
     timer = setTimeout(async () => {
       timer = null;
       await probe();
-      schedule(step === 0 ? 400 : (step === 1 ? 900 : 5000), step + 1);
+      const steadyMs = isNativeWebKit ? 2500 : 5000;
+      schedule(step === 0 ? 400 : (step === 1 ? 900 : steadyMs), step + 1);
     }, delayMs);
   };
   return {

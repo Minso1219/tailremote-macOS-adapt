@@ -143,6 +143,7 @@ export function initSession({
   let connectOverlayTimer;
   let autoReconnectTimer = null;
   let disconnectTimer = null;
+  let lastStallReconnectAt = 0;
   let autoReconnectAttempts = 0;
   let autoReconnectStartedAt = 0;
   let pendingReconnect = false;
@@ -521,7 +522,21 @@ export function initSession({
           }
         });
       };
-      const jb = createJitterBufferController(pc, () => current === session);
+      const jb = createJitterBufferController(pc, () => current === session, {
+        onDecodeStall: () => {
+          if (
+            current !== session ||
+            !firstFrameReady ||
+            document.visibilityState !== 'visible' ||
+            ov()?.hostUpdating ||
+            suppressAutoReconnect
+          ) return;
+          const now = Date.now();
+          if (now - lastStallReconnectAt < 30000) return;
+          lastStallReconnectAt = now;
+          connect();
+        },
+      });
       session.stopJb = jb.stop;
       pc.ontrack = ({ track, receiver }) => {
         if (current !== session) return;

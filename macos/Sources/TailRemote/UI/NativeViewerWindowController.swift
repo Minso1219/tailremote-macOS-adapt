@@ -84,6 +84,7 @@ final class NativeViewerWindowController: NSWindowController, NSWindowDelegate, 
     private let onOpenExternalBrowser: (URL, String) -> Void
     private let onClose: () -> Void
     private var fullscreenObservation: NSKeyValueObservation?
+    private var activityToken: NSObjectProtocol?
     private var peerName: String
     private var currentURL: URL
     private var captureRequested = false
@@ -106,7 +107,19 @@ final class NativeViewerWindowController: NSWindowController, NSWindowDelegate, 
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.preferences.isElementFullscreenEnabled = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: "window.__macRemoteNativeViewer = true;",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            )
+        )
         webView = WKWebView(frame: .zero, configuration: configuration)
+        activityToken = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .latencyCritical],
+            reason: "Active MacRemote native viewer session"
+        )
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
@@ -322,6 +335,10 @@ final class NativeViewerWindowController: NSWindowController, NSWindowDelegate, 
 
     func windowWillClose(_ notification: Notification) {
         closing = true
+        if let token = activityToken {
+            ProcessInfo.processInfo.endActivity(token)
+            activityToken = nil
+        }
         interceptor.stop()
         releaseRemoteInput()
         NotificationCenter.default.removeObserver(self)
