@@ -411,8 +411,8 @@ actor HostHTTPServer {
             recordAuthFailure(peerIP)
         }
 
-        // Handle POST /api/auth before checking cookie.
-        if request.path == "/api/auth" && request.method == "POST" {
+        // The web viewer and native LAN client share the same authentication handler.
+        if request.method == "POST", request.path == "/api/auth" || request.path == "/api/direct-auth" {
             guard originMatches(headers["origin"], expected: origin) else {
                 return .error("Open this action from TailRemote.", status: 403)
             }
@@ -575,7 +575,7 @@ actor HostHTTPServer {
     }
 
     private func makeDirectCookie(token: String) -> String {
-        "\(Self.directCookieName)=\(token); HttpOnly; SameSite=Lax; Path=/"
+        "\(Self.directCookieName)=\(token); HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000"
     }
 
     private func makeClearDirectCookie() -> String {

@@ -56,6 +56,37 @@ final class LANDiscoveryTests: XCTestCase {
         XCTAssertEqual(PeerDiscovery.mergePeers(tailscale: [], lan: [lan]), [lan])
     }
 
+    func testRememberedPasscodeSurvivesReloadAndAddressChange() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("lan-tokens.json")
+        let store = LANTokenStore(url: url)
+        let original = try XCTUnwrap(resolve(["192.168.1.8"]))
+        let moved = try XCTUnwrap(resolve(["192.168.1.9"]))
+        XCTAssertNotEqual(original.url, moved.url)
+
+        XCTAssertNil(store.token(for: original.id))
+        store.setToken("E3E9Y7", for: original.id)
+        store.setToken("ABC123", for: "lan:another")
+        XCTAssertEqual(LANTokenStore(url: url).token(for: moved.id), "E3E9Y7")
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int, 0o600)
+
+        store.removeToken(for: moved.id)
+        let reloaded = LANTokenStore(url: url)
+        XCTAssertNil(reloaded.token(for: original.id))
+        XCTAssertEqual(reloaded.token(for: "lan:another"), "ABC123")
+    }
+
+    func testDirectAuthURLUsesShortPathOrLegacyQuery() throws {
+        let baseURL = try XCTUnwrap(URL(string: "http://192.168.1.9:7444"))
+        XCTAssertEqual(LANTokenStore.directAuthURL(baseURL: baseURL, token: "E3E9Y7")?.absoluteString,
+                       "http://192.168.1.9:7444/t/E3E9Y7")
+        let legacy = "legacy+passcode&value"
+        let legacyURL = try XCTUnwrap(LANTokenStore.directAuthURL(baseURL: baseURL, token: legacy))
+        XCTAssertEqual(legacyURL.absoluteString, "http://192.168.1.9:7444/?token=legacy%2Bpasscode%26value")
+        XCTAssertEqual(DirectNetworkConfig.extractToken(from: legacyURL.absoluteString), legacy)
+    }
+
     private func resolve(
         _ ips: [String], txt: Data? = nil, port: Int = 7444,
         localID: String = "local", localIPs: Set<String> = []

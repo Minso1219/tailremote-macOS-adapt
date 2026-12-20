@@ -113,6 +113,15 @@ extension AppLanguage {
     time.minAgo
     time.hourAgo
     time.dayAgo
+    lan.passcodeTitle
+    lan.passcodePrompt
+    lan.passcodePlaceholder
+    lan.passcodeChanged
+    lan.passcodeIncorrect
+    lan.cancel
+    lan.rateLimited
+    lan.rateLimitedSeconds
+    lan.networkError
     """
 
     private static let rawTables: [(String, String)] = [
@@ -188,6 +197,15 @@ extension AppLanguage {
         {n}m ago
         {n}h ago
         {n}d ago
+        Connect to {name}
+        Enter the host’s six-character Direct Network passcode or paste its share link.
+        Passcode or share link
+        The saved passcode has changed or expired.
+        That passcode is incorrect. Try again.
+        Cancel
+        Too many attempts. Wait a moment and try again.
+        Too many attempts. Try again in {seconds} seconds.
+        Could not verify the passcode. Check that the host is reachable on your local network.
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -261,6 +279,15 @@ extension AppLanguage {
         {n} 分钟前
         {n} 小时前
         {n} 天前
+        连接到{name}
+        输入主机的六位直连访问码，或粘贴其分享链接。
+        访问码或分享链接
+        保存的访问码已更改或过期。
+        访问码不正确，请重试。
+        取消
+        尝试次数过多，请稍后重试。
+        尝试次数过多，请在 {seconds} 秒后重试。
+        无法验证访问码。请检查能否通过本地网络访问主机。
         """),
         ("zh-Hant", """
         TailRemote · 僅本機
@@ -334,6 +361,15 @@ extension AppLanguage {
         {n} 分鐘前
         {n} 小時前
         {n} 天前
+        連線至{name}
+        輸入主機的六位直連存取碼，或貼上其分享連結。
+        存取碼或分享連結
+        已儲存的存取碼已變更或過期。
+        存取碼不正確，請再試一次。
+        取消
+        嘗試次數過多，請稍後再試。
+        嘗試次數過多，請在 {seconds} 秒後再試。
+        無法驗證存取碼。請確認可透過區域網路連線至主機。
         """),
         ("ja", """
         TailRemote · ローカル
@@ -407,6 +443,15 @@ extension AppLanguage {
         {n}分前
         {n}時間前
         {n}日前
+        {name}に接続
+        ホストのダイレクト接続用の6文字のパスコードを入力するか、共有リンクを貼り付けてください。
+        パスコードまたは共有リンク
+        保存したパスコードが変更されたか、有効期限が切れました。
+        パスコードが正しくありません。もう一度お試しください。
+        キャンセル
+        試行回数が上限に達しました。しばらく待ってからお試しください。
+        試行回数が上限に達しました。{seconds}秒後にお試しください。
+        パスコードを確認できませんでした。ローカルネットワーク上でホストに接続できるか確認してください。
         """),
         ("ko", """
         TailRemote · 로컬
@@ -480,6 +525,15 @@ extension AppLanguage {
         {n}분 전
         {n}시간 전
         {n}일 전
+        {name}에 연결
+        호스트의 6자리 직접 연결 암호를 입력하거나 공유 링크를 붙여넣으세요.
+        암호 또는 공유 링크
+        저장된 암호가 변경되었거나 만료되었습니다.
+        암호가 올바르지 않습니다. 다시 시도하세요.
+        취소
+        시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.
+        시도 횟수가 너무 많습니다. {seconds}초 후에 다시 시도하세요.
+        암호를 확인할 수 없습니다. 로컬 네트워크에서 호스트에 접속할 수 있는지 확인하세요.
         """),
         ("de", """
         TailRemote · Lokal
@@ -553,6 +607,15 @@ extension AppLanguage {
         vor {n} Min.
         vor {n} Std.
         vor {n} T.
+        Mit {name} verbinden
+        Gib den sechsstelligen Zugangscode des Hosts für die Direktverbindung ein oder füge den Freigabelink ein.
+        Zugangscode oder Freigabelink
+        Der gespeicherte Zugangscode wurde geändert oder ist abgelaufen.
+        Der Zugangscode ist falsch. Versuche es erneut.
+        Abbrechen
+        Zu viele Versuche. Warte einen Moment und versuche es erneut.
+        Zu viele Versuche. Versuche es in {seconds} Sekunden erneut.
+        Der Zugangscode konnte nicht überprüft werden. Prüfe, ob der Host im lokalen Netzwerk erreichbar ist.
         """),
         ("fr", """
         TailRemote · Local
@@ -626,6 +689,15 @@ extension AppLanguage {
         il y a {n} min
         il y a {n} h
         il y a {n} j
+        Se connecter à {name}
+        Saisissez le code d’accès direct à six caractères de l’hôte ou collez son lien de partage.
+        Code d’accès ou lien de partage
+        Le code d’accès enregistré a changé ou a expiré.
+        Le code d’accès est incorrect. Réessayez.
+        Annuler
+        Trop de tentatives. Patientez un instant, puis réessayez.
+        Trop de tentatives. Réessayez dans {seconds} secondes.
+        Impossible de vérifier le code d’accès. Vérifiez que l’hôte est accessible sur le réseau local.
         """),
         ("es", """
         TailRemote · Local
@@ -699,6 +771,15 @@ extension AppLanguage {
         hace {n} min
         hace {n} h
         hace {n} d
+        Conectar con {name}
+        Introduce el código de acceso directo de seis caracteres del host o pega su enlace para compartir.
+        Código de acceso o enlace
+        El código de acceso guardado ha cambiado o ha caducado.
+        El código de acceso es incorrecto. Inténtalo de nuevo.
+        Cancelar
+        Demasiados intentos. Espera un momento y vuelve a intentarlo.
+        Demasiados intentos. Vuelve a intentarlo en {seconds} segundos.
+        No se pudo verificar el código de acceso. Comprueba que el host esté accesible en la red local.
         """),
         ("pt", """
         TailRemote · Local
@@ -772,6 +853,15 @@ extension AppLanguage {
         há {n} min
         há {n} h
         há {n} d
+        Conectar a {name}
+        Digite o código de acesso direto de seis caracteres do host ou cole o link de compartilhamento.
+        Código de acesso ou link de compartilhamento
+        O código de acesso salvo foi alterado ou expirou.
+        O código de acesso está incorreto. Tente novamente.
+        Cancelar
+        Muitas tentativas. Aguarde um momento e tente novamente.
+        Muitas tentativas. Tente novamente em {seconds} segundos.
+        Não foi possível verificar o código de acesso. Verifique se o host está acessível na rede local.
         """),
     ]
 }

@@ -563,9 +563,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func openViewerURL(
         _ url: URL,
         peerName: String,
+        focusExisting: Bool = true,
         completion: @escaping @MainActor ((opened: Bool, focusedExisting: Bool)) -> Void
     ) {
-        if focusExistingViewerWindow(peerName: peerName, host: url.host) {
+        if focusExisting, focusExistingViewerWindow(peerName: peerName, host: url.host) {
             completion((true, true))
             return
         }
@@ -601,13 +602,95 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         completion((NSWorkspace.shared.open(url), false))
     }
 
+    private func openLANPeer(_ peer: DesktopPeer, baseURL: URL) async {
+        defer { openingPeerIDs.removeAll { $0 == peer.id } }
+
+        let store = LANTokenStore.shared
+        var savedToken = store.token(for: peer.id)
+        var note: String?
+        while true {
+            let token: String
+            if let savedToken {
+                token = savedToken
+            } else {
+                guard let entered = await promptForLANPasscode(peerName: peer.name, note: note) else { return }
+                token = DirectNetworkConfig.extractToken(from: entered)
+                guard !token.isEmpty else { continue }
+            }
+
+            let result = await withCheckedContinuation { continuation in
+                LANTokenStore.verifyDirectToken(baseURL: baseURL, token: token) {
+                    continuation.resume(returning: $0)
+                }
+            }
+            switch result {
+            case .success:
+                if savedToken == nil {
+                    store.setToken(token, for: peer.id)
+                }
+                let url = LANTokenStore.directAuthURL(baseURL: baseURL, token: token) ?? baseURL
+                // An existing window may still be on the host's previous IP or use a stale cookie.
+                await withCheckedContinuation { continuation in
+                    openViewerURL(url, peerName: peer.name, focusExisting: false) { _ in
+                        continuation.resume()
+                    }
+                }
+                return
+            case .failure(.invalidPasscode):
+                if savedToken != nil {
+                    store.removeToken(for: peer.id)
+                    savedToken = nil
+                    note = AppLanguage.t("lan.passcodeChanged")
+                } else {
+                    note = AppLanguage.t("lan.passcodeIncorrect")
+                }
+            case .failure(.rateLimited(let retryAfter)):
+                let message = retryAfter.map {
+                    AppLanguage.t("lan.rateLimitedSeconds", ["seconds": String($0)])
+                } ?? AppLanguage.t("lan.rateLimited")
+                presentLANOpenError(peerName: peer.name, message: message)
+                return
+            case .failure(.network):
+                presentLANOpenError(peerName: peer.name, message: AppLanguage.t("lan.networkError"))
+                return
+            }
+        }
+    }
+
+    private func promptForLANPasscode(peerName: String, note: String?) async -> String? {
+        let alert = NSAlert()
+        alert.messageText = AppLanguage.t("lan.passcodeTitle", ["name": peerName])
+        alert.informativeText = [note, AppLanguage.t("lan.passcodePrompt")].compactMap { $0 }.joined(separator: "\n\n")
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.placeholderString = AppLanguage.t("lan.passcodePlaceholder")
+        field.setAccessibilityLabel(field.placeholderString)
+        alert.accessoryView = field
+        alert.addButton(withTitle: AppLanguage.t("devices.connect"))
+        alert.addButton(withTitle: AppLanguage.t("lan.cancel")).keyEquivalent = "\u{1b}"
+        alert.window.initialFirstResponder = field
+        return await withCheckedContinuation { continuation in
+            NonModalAlert.present(alert, onResponse: { response in
+                continuation.resume(returning: response == .alertFirstButtonReturn ? field.stringValue : nil)
+            })
+        }
+    }
+
+    private func presentLANOpenError(peerName: String, message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = AppLanguage.t("alert.openFailed", ["name": peerName])
+        alert.informativeText = message
+        alert.addButton(withTitle: AppLanguage.t("update.ok"))
+        NonModalAlert.present(alert)
+    }
+
     private func openPeer(id: String, fallbackTitle: String) {
         guard !openingPeerIDs.contains(id) else { return }
         if id.hasPrefix("lan:") {
-            guard let peer = lanBrowser.peers.first(where: { $0.id == id }), let url = peer.url else { return }
+            guard let peer = lanBrowser.peers.first(where: { $0.id == id }), let baseURL = peer.url else { return }
             openingPeerIDs.append(id)
-            openViewerURL(url, peerName: peer.name) { [weak self] _ in
-                self?.openingPeerIDs.removeAll { $0 == id }
+            Task {
+                await openLANPeer(peer, baseURL: baseURL)
             }
             return
         }
