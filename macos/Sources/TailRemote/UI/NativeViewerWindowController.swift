@@ -262,11 +262,14 @@ final class NativeViewerWindowController: NSWindowController, NSWindowDelegate, 
         if needsPermission {
             alert.informativeText = AppLanguage.t("viewer.permissionBody")
             alert.addButton(withTitle: AppLanguage.t("viewer.openAccessibility"))
+            alert.addButton(withTitle: AppLanguage.t("perm.resetRelaunch"))
         }
         alert.addButton(withTitle: AppLanguage.t(needsPermission ? "lan.cancel" : "update.ok"))
         NonModalAlert.present(alert, tag: "viewer-shortcut-capture", onResponse: { response in
             if needsPermission && response == .alertFirstButtonReturn {
                 _ = PlatformPermissions.request("control")
+            } else if needsPermission && response == .alertSecondButtonReturn {
+                PlatformPermissions.resetAndRelaunch()
             }
         })
     }

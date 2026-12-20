@@ -33,4 +33,29 @@ enum PlatformPermissions {
             return false
         }
     }
+
+    @MainActor static func resetAndRelaunch() {
+        UserDefaults.standard.removeObject(forKey: screenPromptedKey)
+        UserDefaults.standard.removeObject(forKey: controlPromptedKey)
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.minso.macremote"
+        let appPath = Bundle.main.bundleURL.path
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/bin/sh")
+        proc.arguments = [
+            "-c",
+            """
+            sleep 0.4
+            /usr/bin/tccutil reset Accessibility "$1" >/dev/null 2>&1 || true
+            /usr/bin/tccutil reset ScreenCapture "$1" >/dev/null 2>&1 || true
+            /usr/bin/open -n "$2" >/dev/null 2>&1 || /usr/bin/open "$2" >/dev/null 2>&1 || true
+            """,
+            "macremote-tcc-reset",
+            bundleID,
+            appPath
+        ]
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
+        try? proc.run()
+        NSApp.terminate(nil)
+    }
 }

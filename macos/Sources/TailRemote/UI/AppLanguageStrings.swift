@@ -131,6 +131,8 @@ extension AppLanguage {
     viewer.permissionBody
     viewer.openAccessibility
     viewer.captureUnavailable
+    perm.resetRelaunch
+    perm.resetRelaunchTooltip
     """
 
     private static let rawTables: [(String, String)] = [
@@ -221,9 +223,11 @@ extension AppLanguage {
         Open in External Browser
         Open this remote desktop in an external browser.
         Accessibility Permission Needed
-        Allow TailRemote in Accessibility settings to send macOS shortcuts to the remote desktop, then enable capture again.
+        Allow MacRemote in Accessibility settings to send macOS shortcuts to the remote desktop, then enable capture again.
         Open Accessibility Settings
         Shortcut Capture Unavailable
+        Reset & Relaunch
+        Reset stale macOS permission records after an update and relaunch MacRemote.
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -312,9 +316,11 @@ extension AppLanguage {
         在外部浏览器中打开
         使用外部浏览器打开此远程桌面。
         需要辅助功能权限
-        请在辅助功能设置中授权 TailRemote，然后重新开启捕获，即可将 macOS 快捷键发送到远程桌面。
+        请在辅助功能设置中授权 MacRemote，然后重新开启捕获，即可将 macOS 快捷键发送到远程桌面。
         打开辅助功能设置
         无法捕获快捷键
+        重置权限并重启
+        升级后若已勾选仍显示待授权，点击清理旧权限记录并重启 MacRemote。
         """),
         ("zh-Hant", """
         TailRemote · 僅本機

@@ -150,7 +150,10 @@ final class HubViewController: NSViewController {
         bodyStack.pinEdges(to: documentView, top: 10, leading: 18, bottom: 18, trailing: 18)
 
         // Share section
-        permissionsBanner = PermissionsBanner { [weak self] kind in self?.model.requestPermission(kind) }
+        permissionsBanner = PermissionsBanner(
+            onRequestPermission: { [weak self] kind in self?.model.requestPermission(kind) },
+            onResetPermissions: { PlatformPermissions.resetAndRelaunch() }
+        )
         let shareCardContent = HubTheme.makeStack([tailscaleCard.view, directCard.view], orientation: .vertical, alignment: .width, spacing: 0)
         shareCard.addSubview(shareCardContent)
         shareCardContent.pinEdges(to: shareCard, inset: 16)

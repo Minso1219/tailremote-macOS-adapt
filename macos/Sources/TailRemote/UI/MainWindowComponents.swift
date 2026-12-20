@@ -369,10 +369,14 @@ private struct PermissionRow {
 struct PermissionsBanner {
     let view = HubTheme.makeCard(warningBanner: true, cornerRadius: 14, hasShadow: false)
     private let headerTitle = HubTheme.makeLabel("", size: 13.5, weight: .semibold)
+    private let resetButton = ModernButton(variant: .secondary, compact: true, title: AppLanguage.shared.t("perm.resetRelaunch"))
     private let screenRow: PermissionRow
     private let accessRow: PermissionRow
 
-    init(onRequestPermission: @escaping (String) -> Void) {
+    init(
+        onRequestPermission: @escaping (String) -> Void,
+        onResetPermissions: @escaping () -> Void = {}
+    ) {
         let headerBadge = IconBadge(
             size: 22,
             cornerRadius: 6.5,
@@ -383,8 +387,12 @@ struct PermissionsBanner {
         )
         self.screenRow = PermissionRow(icon: "record.circle") { onRequestPermission("screen") }
         self.accessRow = PermissionRow(icon: "cursorarrow.click.2") { onRequestPermission("control") }
+        resetButton.onClick = onResetPermissions
+        resetButton.setContentHuggingPriority(.required, for: .horizontal)
+        resetButton.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        let headerRow = HubTheme.makeStack([headerBadge.view, headerTitle], orientation: .horizontal, alignment: .centerY, spacing: 8)
+        let headerSpacer = HubTheme.makeSpacer(minWidth: 8, priority: .init(1))
+        let headerRow = HubTheme.makeStack([headerBadge.view, headerTitle, headerSpacer, resetButton], orientation: .horizontal, alignment: .centerY, spacing: 8)
         let innerCard = HubTheme.makeCard(cornerRadius: 11, hasShadow: false)
         let rowsStack = HubTheme.makeStack([screenRow.view, HubTheme.makeDivider(alpha: 0.45, leadingInset: 48), accessRow.view], orientation: .vertical, alignment: .width)
         innerCard.addSubview(rowsStack)
@@ -397,6 +405,8 @@ struct PermissionsBanner {
 
     func update(state: HubState, lang: AppLanguage) {
         headerTitle.stringValue = lang.t("perm.title")
+        resetButton.configure(title: lang.t("perm.resetRelaunch"))
+        resetButton.toolTip = lang.t("perm.resetRelaunchTooltip")
         screenRow.update(
             title: lang.t("perm.screenName"),
             subtitle: lang.t("perm.screenDesc"),
