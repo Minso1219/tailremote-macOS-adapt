@@ -32,6 +32,7 @@ struct HubState: Equatable {
     let selectedDirectAddress: String
     let directError: String?
     let directCopied: Bool
+    let directTokenCopied: Bool
     let shareTab: HubViewModel.ShareTab
     let aiCopiedTarget: AICopyTarget?
     let updaterState: AppUpdater.State
@@ -168,6 +169,9 @@ final class HubViewModel {
     var directCopied = false {
         didSet { if directCopied != oldValue { notifyChange() } }
     }
+    private(set) var directTokenCopied = false {
+        didSet { if directTokenCopied != oldValue { notifyChange() } }
+    }
     var shareTab: ShareTab = (UserDefaults.standard.string(forKey: "ShareTab") == "direct" ? .direct : .tailscale) {
         didSet {
             #if !TAILREMOTE_RELEASE_APP || TAILREMOTE_UI_TEST
@@ -185,6 +189,7 @@ final class HubViewModel {
     private var desiredDirectEnabled: Bool?
     private var copyResetWork: DispatchWorkItem?
     private var directCopyResetWork: DispatchWorkItem?
+    private var directTokenCopyResetWork: DispatchWorkItem?
     private var peerCopyResetWork: DispatchWorkItem?
     private var aiCopyResetWork: DispatchWorkItem?
 
@@ -232,6 +237,7 @@ final class HubViewModel {
     deinit {
         copyResetWork?.cancel()
         directCopyResetWork?.cancel()
+        directTokenCopyResetWork?.cancel()
         peerCopyResetWork?.cancel()
         aiCopyResetWork?.cancel()
         for work in wakeFeedbackWork.values {
@@ -268,6 +274,7 @@ final class HubViewModel {
             selectedDirectAddress: selectedDirectAddress,
             directError: directError,
             directCopied: directCopied,
+            directTokenCopied: directTokenCopied,
             shareTab: shareTab,
             aiCopiedTarget: aiCopiedTarget,
             updaterState: updater.state,
@@ -517,6 +524,19 @@ final class HubViewModel {
             self?.directCopied = false
         }
         directCopyResetWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
+    }
+
+    func copyDirectToken() {
+        guard !directToken.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        guard NSPasteboard.general.setString(directToken, forType: .string) else { return }
+        directTokenCopied = true
+        directTokenCopyResetWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.directTokenCopied = false
+        }
+        directTokenCopyResetWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: work)
     }
 

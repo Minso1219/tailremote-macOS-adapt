@@ -408,6 +408,7 @@ final class DirectShareCard: NSObject {
     var onToggleEnabled: ((Bool) -> Void)?
     var onSelectAddress: ((String) -> Void)?
     var onCopyLink: (() -> Void)?
+    var onCopyToken: (() -> Void)?
     var onRotateToken: (() -> Void)?
     var onSetPort: ((UInt16, @escaping @MainActor (String?) -> Void) -> Void)?
     var onCopyErrorForAI: (() -> Void)? {
@@ -434,6 +435,11 @@ final class DirectShareCard: NSObject {
     private let interfacePicker = HubActionControl()
     private let interfaceLabel = HubTheme.makeLabel("", size: 12.5, weight: .medium, monospaced: true)
     private let interfaceChevron = HubTheme.makeSymbolView("chevron.up.down", size: 10, weight: .semibold, tint: .secondaryLabelColor)
+    private let passcodePill = HubActionControl()
+    private let passcodeLabel = HubTheme.makeLabel("", size: 12, color: .secondaryLabelColor)
+    private let passcodeValue = HubTheme.makeLabel("", size: 13, weight: .bold, monospaced: true)
+    private let passcodeCopyIcon = HubTheme.makeSymbolView("doc.on.doc", size: 11, weight: .medium, tint: .secondaryLabelColor)
+    private let passcodeCopiedLabel = HubTheme.makeLabel("", size: 11, color: .secondaryLabelColor)
     private let copyButton = ModernButton(variant: .primary, compact: false)
     private let rotateButton = ModernButton(variant: .icon, compact: false, leadingSymbol: "arrow.clockwise")
     private let aiCopyButton = ModernButton(variant: .secondary, compact: true, title: AppLanguage.shared.t("ai.copy"))
@@ -512,6 +518,24 @@ final class DirectShareCard: NSObject {
         }
         interfacePicker.onClick = { [weak self] in self?.showInterfaceMenu() }
 
+        passcodePill.wantsLayer = true
+        passcodePill.translatesAutoresizingMaskIntoConstraints = false
+        passcodePill.isPill = true
+        passcodePill.tracksHover = true
+        passcodePill.pointingHandCursor = true
+        passcodePill.hoverFill = (.labelColor, 0.06, 0.11)
+        passcodePill.onClick = { [weak self] in self?.onCopyToken?() }
+        passcodeValue.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let passcodeStack = HubTheme.makeStack(
+            [passcodeLabel, passcodeValue, HubTheme.makeSpacer(priority: .init(1)), passcodeCopyIcon, passcodeCopiedLabel],
+            orientation: .horizontal,
+            alignment: .centerY,
+            spacing: 6
+        )
+        passcodePill.addSubview(passcodeStack)
+        passcodeStack.pinEdges(to: passcodePill, horizontal: 10, vertical: 0)
+        passcodePill.heightAnchor.constraint(equalToConstant: 34).isActive = true
+
         copyButton.onClick = { [weak self] in self?.onCopyLink?() }
         copyButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
         rotateButton.customAccessibilityLabel = AppLanguage.shared.t("direct.rotateHelp")
@@ -519,7 +543,7 @@ final class DirectShareCard: NSObject {
         rotateButton.onClick = { [weak self] in self?.onRotateToken?() }
 
         let buttonRow = HubTheme.makeStack([copyButton, rotateButton], orientation: .horizontal, alignment: .centerY, spacing: 8)
-        let leftControls = HubTheme.makeStack([noInterfaceLabel, interfacePicker, buttonRow], orientation: .vertical, alignment: .width, spacing: 12)
+        let leftControls = HubTheme.makeStack([noInterfaceLabel, interfacePicker, passcodePill, buttonRow], orientation: .vertical, alignment: .width, spacing: 12)
         leftControls.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         let bodyRow = HubTheme.makeStack([leftControls, HubTheme.makeSpacer(minWidth: 8, priority: .init(1)), qrBadge.view], orientation: .horizontal, alignment: .centerY, spacing: 14)
 
@@ -582,6 +606,16 @@ final class DirectShareCard: NSObject {
             interfacePicker.customAccessibilityLabel = selected.label
             interfaceChevron.isHidden = state.directInterfaces.count <= 1
         }
+
+        passcodePill.isHidden = state.directToken.isEmpty
+        passcodeLabel.stringValue = lang.t("direct.passcode")
+        passcodeValue.stringValue = state.directToken
+        passcodeCopiedLabel.stringValue = lang.t("share.copied")
+        passcodeCopiedLabel.isHidden = !state.directTokenCopied
+        passcodeCopyIcon.isHidden = state.directTokenCopied
+        passcodePill.customAccessibilityLabel = passcodeLabel.stringValue
+        passcodePill.customAccessibilityValue = state.directTokenCopied
+            ? "\(state.directToken), \(passcodeCopiedLabel.stringValue)" : state.directToken
 
         let shareURL = state.directShareURL
         configureShareCopyButton(copyButton, copied: state.directCopied, lang: lang)

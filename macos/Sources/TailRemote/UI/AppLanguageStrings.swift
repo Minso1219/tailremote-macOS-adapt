@@ -72,6 +72,7 @@ extension AppLanguage {
     tailscale.httpsRequired
     tailscale.openConsole
     direct.title
+    direct.passcode
     direct.active
     direct.inactive
     direct.rotateHelp
@@ -146,6 +147,7 @@ extension AppLanguage {
         Enable HTTPS Certificates in Tailscale Admin
         Open Console
         Direct Network
+        Passcode
         All interfaces active · choose an address to share
         Also allow Wi-Fi, EasyTier, NetBird, or WireGuard
         Reset access token and sign out existing browsers
@@ -218,6 +220,7 @@ extension AppLanguage {
         请在 Tailscale 控制台开启 HTTPS 证书
         打开控制台
         直连网络
+        口令
         所有网络已就绪 · 选择要共享的地址
         同时支持 Wi-Fi、EasyTier、NetBird 或 WireGuard
         重置访问口令并断开已连接的浏览器
@@ -290,6 +293,7 @@ extension AppLanguage {
         請在 Tailscale 管理主控台開啟 HTTPS 憑證
         開啟主控台
         直連網路
+        口令
         所有介面已啟用 · 選擇要分享的位址
         同時支援 Wi-Fi、EasyTier、NetBird 或 WireGuard
         重設存取權杖並登出現有瀏覽器
@@ -362,6 +366,7 @@ extension AppLanguage {
         Tailscale 管理画面で HTTPS 証明書を有効にしてください
         管理画面を開く
         ダイレクト接続
+        パスコード
         全インターフェース有効 · 共有するアドレスを選択
         Wi-Fi、EasyTier、NetBird、WireGuard にも対応
         アクセストークンをリセットし、接続中のブラウザを切断
@@ -434,6 +439,7 @@ extension AppLanguage {
         Tailscale 관리 콘솔에서 HTTPS 인증서를 활성화하세요
         콘솔 열기
         직접 연결
+        암호
         모든 네트워크 활성 · 공유할 주소 선택
         Wi-Fi, EasyTier, NetBird, WireGuard 연결도 허용
         액세스 토큰 재설정 및 기존 브라우저 로그아웃
@@ -506,6 +512,7 @@ extension AppLanguage {
         HTTPS-Zertifikate in der Tailscale-Konsole aktivieren
         Konsole öffnen
         Direktnetzwerk
+        Zugangscode
         Alle Schnittstellen aktiv · Adresse zum Teilen wählen
         Auch WLAN, EasyTier, NetBird oder WireGuard zulassen
         Zugriffstoken zurücksetzen und aktive Browser abmelden
@@ -578,6 +585,7 @@ extension AppLanguage {
         Activez les certificats HTTPS dans la console Tailscale
         Ouvrir la console
         Réseau direct
+        Code d’accès
         Toutes les interfaces actives · choisissez une adresse
         Autoriser aussi Wi-Fi, EasyTier, NetBird ou WireGuard
         Réinitialiser le jeton et déconnecter les navigateurs
@@ -650,6 +658,7 @@ extension AppLanguage {
         Activa los certificados HTTPS en la consola de Tailscale
         Abrir consola
         Red directa
+        Código de acceso
         Todas las interfaces activas · elige una dirección
         Permitir también Wi-Fi, EasyTier, NetBird o WireGuard
         Restablecer token y cerrar sesiones activas
@@ -722,6 +731,7 @@ extension AppLanguage {
         Ative os certificados HTTPS no console do Tailscale
         Abrir console
         Rede direta
+        Código de acesso
         Todas as interfaces ativas · escolha um endereço
         Permitir também Wi-Fi, EasyTier, NetBird ou WireGuard
         Redefinir token de acesso e desconectar navegadores

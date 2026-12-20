@@ -4,6 +4,36 @@ import Foundation
 import XCTest
 @testable import TailRemote
 
+final class DirectTokenExtractionTests: XCTestCase {
+    func testExtractsRawPasscodeAndShareURLs() {
+        for candidate in [
+            "E3E9Y7",
+            " \tE3E9Y7\n",
+            "http://192.168.1.72:7444/t/E3E9Y7",
+            "HTTP://192.168.1.72:7444/T/E3E9Y7/",
+            "http://192.168.1.72:7444/?token=E3E9Y7",
+            " \nhttps://192.168.1.72:7444/t/E3E9Y7\t ",
+            "http://192.168.1.72:7444/t/OTHER1?token=E3E9Y7",
+            "http://192.168.1.72:7444/t/E3E9Y7?token=",
+        ] {
+            XCTAssertEqual(DirectNetworkConfig.extractToken(from: candidate), "E3E9Y7", candidate)
+        }
+    }
+
+    func testFallsBackToTrimmedInput() {
+        for candidate in [
+            "http://[invalid/t/E3E9Y7",
+            "http://192.168.1.72:7444/other",
+            "http://192.168.1.72:7444/t//E3E9Y7",
+            "http://192.168.1.72:7444/t/E3E9Y7/extra",
+            "http://192.168.1.72:7444/t/",
+            "ftp://192.168.1.72:7444/t/E3E9Y7",
+        ] {
+            XCTAssertEqual(DirectNetworkConfig.extractToken(from: " \(candidate)\n"), candidate)
+        }
+    }
+}
+
 final class DirectShortTokenTests: XCTestCase {
     private var root: URL!
     private var server: HostHTTPServer!
@@ -150,8 +180,8 @@ final class DirectShortTokenTests: XCTestCase {
         XCTAssertEqual(lower.headers["location"], "/")
         XCTAssertTrue((lower.headers["set-cookie"] ?? "").contains("tr_direct=\(token)"))
 
-        // POST /api/auth accepts normalized Crockford input (spaces, hyphen, o->0, i/l->1)
-        for variant in ["a0k-1m7", " aok im7 ", "AOKLM7", "a0k1m7"] {
+        // POST /api/auth accepts normalized Crockford input and pasted share URLs.
+        for variant in ["a0k-1m7", " aok im7 ", "AOKLM7", "a0k1m7", "\(directOrigin)/t/ao-klm7"] {
             let auth = try request(
                 "/api/auth",
                 method: "POST",

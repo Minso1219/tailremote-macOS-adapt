@@ -541,14 +541,14 @@ actor HostHTTPServer {
         guard directConfig.enabled else {
             return .error("Direct access has expired.", status: 401, authRequired: true)
         }
-        guard let dict = try? JSONObject.decode(body), let token = dict["token"] as? String else {
+        guard let dict = try? JSONObject.decode(body), let candidate = dict["token"] as? String else {
             return .error("Enter the passcode to connect.", status: 400, authRequired: true)
         }
         if let retryAfter = rateLimitRetryAfter(peerIP) {
             return rateLimitedResponse(retryAfter: retryAfter)
         }
-        let candidate = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard DirectNetworkConfig.tokenMatches(candidate, expected: directConfig.token) else {
+        let token = DirectNetworkConfig.extractToken(from: candidate)
+        guard DirectNetworkConfig.tokenMatches(token, expected: directConfig.token) else {
             recordAuthFailure(peerIP)
             return .error("Incorrect passcode.", status: 401, authRequired: true)
         }

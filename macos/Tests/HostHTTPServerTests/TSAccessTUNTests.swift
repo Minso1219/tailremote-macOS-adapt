@@ -212,6 +212,7 @@ final class TSAccessTUNTests: XCTestCase {
                 selectedDirectAddress: "",
                 directError: nil,
                 directCopied: false,
+                directTokenCopied: false,
                 shareTab: .tailscale,
                 aiCopiedTarget: nil,
                 updaterState: .idle,

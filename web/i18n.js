@@ -1,4 +1,4 @@
-export const I18N_VERSION = '7b5fcc04e517';
+export const I18N_VERSION = '8f608731b073';
 
 export const SUPPORTED_LOCALES = [
   'en',
@@ -42,8 +42,8 @@ const EN_DICT = {
   "keys.hide": "Hide keyboard",
   "conn.connecting": "Connecting to your desktop…",
   "conn.connectingTo": "Connecting to {name}…",
-  "conn.authPrompt": "Enter access token to connect",
-  "conn.authPlaceholder": "Access token",
+  "conn.authPrompt": "Enter the passcode or paste the share link to connect",
+  "conn.authPlaceholder": "Passcode or share link",
   "conn.connect": "Connect",
   "conn.badToken": "Incorrect passcode.",
   "conn.switchDirection": "Disconnect and switch",

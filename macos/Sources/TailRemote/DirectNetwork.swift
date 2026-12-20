@@ -67,6 +67,25 @@ struct DirectNetworkConfig: Equatable, Sendable {
         return String(decoding: out, as: UTF8.self)
     }
 
+    static func extractToken(from candidate: String) -> String {
+        let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URLComponents(string: trimmed),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host, !host.isEmpty else { return trimmed }
+
+        if let token = url.queryItems?.first(where: { $0.name == "token" && $0.value?.isEmpty == false })?.value {
+            return token
+        }
+
+        let path = url.percentEncodedPath
+        let segments = (path.hasSuffix("/") ? path.dropLast() : path[...])
+            .split(separator: "/", omittingEmptySubsequences: false)
+        guard segments.count == 3, segments[0].isEmpty,
+              segments[1] == "t" || segments[1] == "T",
+              !segments[2].isEmpty, let token = segments[2].removingPercentEncoding else { return trimmed }
+        return token
+    }
+
     static func tokenMatches(_ candidate: String, expected: String) -> Bool {
         if isShortToken(expected) {
             return constantTimeEqual(normalizeShortCandidate(candidate), expected)
