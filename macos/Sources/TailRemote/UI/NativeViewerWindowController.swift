@@ -278,13 +278,30 @@ final class NativeViewerWindowController: NSWindowController, NSWindowDelegate, 
         webView.evaluateJavaScript("window.__macRemoteNativeInput?.releaseAll()", completionHandler: nil)
     }
 
+    func window(
+        _ window: NSWindow,
+        willUseFullScreenPresentationOptions proposedOptions: NSApplication.PresentationOptions
+    ) -> NSApplication.PresentationOptions {
+        [.fullScreen, .autoHideMenuBar, .autoHideToolbar]
+    }
+
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        window?.toolbar?.isVisible = false
+    }
+
     func windowDidEnterFullScreen(_ notification: Notification) {
         windowFullscreen = true
+        window?.toolbar?.isVisible = false
         updateFullscreenMode()
+    }
+
+    func windowWillExitFullScreen(_ notification: Notification) {
+        window?.toolbar?.isVisible = true
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
         windowFullscreen = false
+        window?.toolbar?.isVisible = true
         updateFullscreenMode()
     }
 

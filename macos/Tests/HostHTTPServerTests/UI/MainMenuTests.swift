@@ -44,7 +44,7 @@ final class MainMenuTests: XCTestCase {
         let mainMenu = AppDelegate.makeMainMenu(target: spy)
 
         XCTAssertNil(mainMenu.delegate)
-        XCTAssertEqual(mainMenu.items.count, 1)
+        XCTAssertEqual(mainMenu.items.count, 2)
 
         let appMenu = try XCTUnwrap(mainMenu.items.first?.submenu)
         XCTAssertNil(appMenu.delegate)
@@ -56,6 +56,12 @@ final class MainMenuTests: XCTestCase {
         XCTAssertEqual(quitItem.keyEquivalent, "q")
         XCTAssertEqual(quitItem.keyEquivalentModifierMask, .command)
         XCTAssertTrue(quitItem.target === spy)
+
+        let editMenu = try XCTUnwrap(mainMenu.items[1].submenu)
+        XCTAssertTrue(editMenu.items.contains { $0.action == #selector(NSText.paste(_:)) && $0.keyEquivalent == "v" })
+        XCTAssertTrue(editMenu.items.contains { $0.action == #selector(NSText.copy(_:)) && $0.keyEquivalent == "c" })
+        XCTAssertTrue(editMenu.items.contains { $0.action == #selector(NSText.cut(_:)) && $0.keyEquivalent == "x" })
+        XCTAssertTrue(editMenu.items.contains { $0.action == #selector(NSText.selectAll(_:)) && $0.keyEquivalent == "a" })
     }
 
     func testCommandQAndCapsLockCommandQInvokeTerminate() throws {
