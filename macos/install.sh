@@ -7,7 +7,7 @@ if [[ ! -w /Applications ]]; then
     app="$HOME/Applications/MacRemote.app"
     mkdir -p "$HOME/Applications"
 fi
-if [[ -e "$app" ]] && [[ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" != com.reddawn.tailremote ]]; then
+if [[ -e "$app" ]] && [[ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" != com.minso.macremote ]]; then
     echo "Another app occupies $app." >&2
     exit 1
 fi
