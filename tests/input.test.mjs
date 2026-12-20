@@ -5,6 +5,114 @@ import { trackpadGain } from '../web/input-touch.js';
 import { installMobileUI } from '../web/mobile-ui.js';
 import { APPLE_NAV, createInputHarness as createStageHarness } from './input-harness.mjs';
 
+test('native key injection uses an already-held browser MetaLeft', () => {
+  const { input, sent, dispatchKey } = createStageHarness();
+
+  dispatchKey('keydown', { code: 'MetaLeft', metaKey: true });
+  input.injectNativeKey('down', 'Space', 8);
+  input.injectNativeKey('up', 'Space', 8);
+  input.syncNativeModifiers();
+  dispatchKey('keyup', { code: 'MetaLeft' });
+
+  assert.deepEqual(sent.map((e) => [e.action, e.code, e.modifiers]), [
+    ['down', 'MetaLeft', 8],
+    ['down', 'Space', 8],
+    ['up', 'Space', 8],
+    ['up', 'MetaLeft', 0],
+  ]);
+});
+
+test('native key injection synthesizes missing MetaLeft until modifier sync releases it', () => {
+  const { input, sent } = createStageHarness();
+
+  input.injectNativeKey('down', '', 8);
+  input.injectNativeKey('down', 'Unidentified', 8);
+  input.injectNativeKey('down', 'Space', 8);
+  input.injectNativeKey('down', 'Space', 8, true);
+  input.injectNativeKey('up', 'Space', 8);
+  input.syncNativeModifiers(8);
+  assert.equal(sent.length, 4);
+  input.syncNativeModifiers();
+  input.syncNativeModifiers();
+
+  assert.deepEqual(sent.map((e) => [e.action, e.code, e.modifiers, e.repeat]), [
+    ['down', 'MetaLeft', 8, false],
+    ['down', 'Space', 8, false],
+    ['down', 'Space', 8, true],
+    ['up', 'Space', 8, false],
+    ['up', 'MetaLeft', 0, false],
+  ]);
+});
+
+test('native Cmd+Tab keeps explicit or synthetic MetaLeft held across repeated Tab taps', () => {
+  for (const synthesize of [false, true]) {
+    const { input, sent } = createStageHarness();
+
+    if (!synthesize) input.injectNativeKey('down', 'MetaLeft', 8);
+    for (let tap = 0; tap < 2; tap++) {
+      input.injectNativeKey('down', 'Tab', 8);
+      input.injectNativeKey('up', 'Tab', 8);
+    }
+    input.injectNativeKey('up', 'MetaLeft', 0);
+
+    assert.deepEqual(sent.map((e) => [e.action, e.code, e.modifiers]), [
+      ['down', 'MetaLeft', 8],
+      ['down', 'Tab', 8],
+      ['up', 'Tab', 8],
+      ['down', 'Tab', 8],
+      ['up', 'Tab', 8],
+      ['up', 'MetaLeft', 0],
+    ]);
+  }
+});
+
+test('native shortcuts use swapped wire modifiers and release them after key up', () => {
+  const { input, sent } = createStageHarness({
+    getHost: () => ({ platform: 'windows' }),
+    getSwapCtrlCmd: () => true,
+  });
+
+  input.injectNativeKey('down', 'MetaRight', 8);
+  input.injectNativeKey('up', 'MetaRight', 0);
+  input.injectNativeKey('down', 'Tab', 8);
+  input.syncNativeModifiers(8);
+  input.injectNativeKey('up', 'Tab', 0);
+
+  assert.deepEqual(sent.map((e) => [e.action, e.code, e.modifiers]), [
+    ['down', 'ControlRight', 2],
+    ['up', 'ControlRight', 0],
+    ['down', 'ControlLeft', 2],
+    ['down', 'Tab', 2],
+    ['up', 'Tab', 2],
+    ['up', 'ControlLeft', 0],
+  ]);
+});
+
+test('native key injection and modifier sync stay ordered behind clipboard sync', async () => {
+  let finishPaste;
+  const pasteReady = new Promise((resolve) => { finishPaste = resolve; });
+  const { input, sent } = createStageHarness({ onBeforePaste: () => pasteReady });
+
+  input.keyCombo('ControlLeft', 'KeyV');
+  input.injectNativeKey('down', 'Tab', 8);
+  input.injectNativeKey('up', 'Tab', 8);
+  input.syncNativeModifiers();
+  assert.deepEqual(sent, []);
+
+  finishPaste(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(sent.map((e) => [e.action, e.code, e.modifiers]), [
+    ['down', 'ControlLeft', 2],
+    ['down', 'KeyV', 2],
+    ['up', 'KeyV', 2],
+    ['up', 'ControlLeft', 0],
+    ['down', 'MetaLeft', 8],
+    ['down', 'Tab', 8],
+    ['up', 'Tab', 8],
+    ['up', 'MetaLeft', 0],
+  ]);
+});
+
 test('hardwareKey forwards Chromium dead keys (keyCode 229, key === "Dead")', () => {
   const { sent, dispatchKey } = createStageHarness();
 

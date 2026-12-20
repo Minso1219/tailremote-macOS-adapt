@@ -604,6 +604,11 @@ function startViewer() {
     onBeforePaste: transfer.syncClipboardBeforePaste,
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
   });
+  window.__macRemoteNativeInput = {
+    injectKey: (action, code, modifiers, repeat) => input.injectNativeKey(action, code, modifiers, repeat),
+    syncModifiers: (modifiers) => input.syncNativeModifiers(modifiers),
+    releaseAll: () => input.releaseAll(),
+  };
   panels = installPanels({
     panel,
     toolbar,

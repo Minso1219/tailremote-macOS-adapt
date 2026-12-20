@@ -122,6 +122,15 @@ extension AppLanguage {
     lan.rateLimited
     lan.rateLimitedSeconds
     lan.networkError
+    viewer.captureOn
+    viewer.captureOff
+    viewer.captureTooltip
+    viewer.openBrowser
+    viewer.openBrowserTooltip
+    viewer.permissionTitle
+    viewer.permissionBody
+    viewer.openAccessibility
+    viewer.captureUnavailable
     """
 
     private static let rawTables: [(String, String)] = [
@@ -206,6 +215,15 @@ extension AppLanguage {
         Too many attempts. Wait a moment and try again.
         Too many attempts. Try again in {seconds} seconds.
         Could not verify the passcode. Check that the host is reachable on your local network.
+        Capture Shortcuts On
+        Capture Shortcuts Off
+        Send system shortcuts to the remote desktop. Toggle with ⌃⌥Esc.
+        Open in External Browser
+        Open this remote desktop in an external browser.
+        Accessibility Permission Needed
+        Allow TailRemote in Accessibility settings to send macOS shortcuts to the remote desktop, then enable capture again.
+        Open Accessibility Settings
+        Shortcut Capture Unavailable
         """),
         ("zh-Hans", """
         TailRemote · 仅本地
@@ -288,6 +306,15 @@ extension AppLanguage {
         尝试次数过多，请稍后重试。
         尝试次数过多，请在 {seconds} 秒后重试。
         无法验证访问码。请检查能否通过本地网络访问主机。
+        捕获快捷键（开）
+        捕获快捷键（关）
+        将系统快捷键发送到远程桌面。按 ⌃⌥Esc 切换。
+        在外部浏览器中打开
+        使用外部浏览器打开此远程桌面。
+        需要辅助功能权限
+        请在辅助功能设置中授权 TailRemote，然后重新开启捕获，即可将 macOS 快捷键发送到远程桌面。
+        打开辅助功能设置
+        无法捕获快捷键
         """),
         ("zh-Hant", """
         TailRemote · 僅本機

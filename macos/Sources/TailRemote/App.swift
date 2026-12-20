@@ -69,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         app.mainMenu = makeMainMenu(target: target ?? app)
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.installMainMenu(on: NSApp)
         #if !TAILREMOTE_RELEASE_APP || TAILREMOTE_UI_TEST
@@ -560,7 +562,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private weak var hubModel: HubViewModel?
 
-    private func openViewerURL(
+    private func openViewerURL(_ url: URL, peerID: String, peerName: String) -> Bool {
+        NativeViewerManager.shared.open(peerID: peerID, peerName: peerName, url: url) { [weak self] url, name in
+            self?.openExternalBrowserURL(url, peerName: name, focusExisting: !peerID.hasPrefix("lan:")) { _ in }
+        }
+    }
+
+    private func openExternalBrowserURL(
         _ url: URL,
         peerName: String,
         focusExisting: Bool = true,
@@ -629,12 +637,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     store.setToken(token, for: peer.id)
                 }
                 let url = LANTokenStore.directAuthURL(baseURL: baseURL, token: token) ?? baseURL
-                // An existing window may still be on the host's previous IP or use a stale cookie.
-                await withCheckedContinuation { continuation in
-                    openViewerURL(url, peerName: peer.name, focusExisting: false) { _ in
-                        continuation.resume()
-                    }
-                }
+                _ = openViewerURL(url, peerID: peer.id, peerName: peer.name)
                 return
             case .failure(.invalidPasscode):
                 if savedToken != nil {
@@ -720,24 +723,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         return
                     }
                     let peerName = self.peers.first { $0.id == id }?.name ?? fallbackTitle
-                    self.openViewerURL(url, peerName: peerName) { [weak self] openResult in
-                        guard let self else { return }
-                        guard openResult.opened else {
-                            self.openingPeerIDs.removeAll { $0 == id }
-                            return
-                        }
-                        self.recent[id] = peerName
-                        self.hubModel?.setPeerViewing(id: id, viewing: true)
-                        let cooldown: TimeInterval = openResult.focusedExisting ? 0.5 : 3.0
-                        DispatchQueue.main.asyncAfter(deadline: .now() + cooldown) { [weak self] in
-                            PeerDiscovery.probeViewing(url: url) { actual in
-                                DispatchQueue.main.async {
-                                    guard let self else { return }
-                                    if let actual {
-                                        self.hubModel?.setPeerViewing(id: id, viewing: actual)
-                                    }
-                                    self.openingPeerIDs.removeAll { $0 == id }
+                    let focusedExisting = self.openViewerURL(url, peerID: id, peerName: peerName)
+                    self.recent[id] = peerName
+                    self.hubModel?.setPeerViewing(id: id, viewing: true)
+                    let cooldown: TimeInterval = focusedExisting ? 0.5 : 3.0
+                    DispatchQueue.main.asyncAfter(deadline: .now() + cooldown) { [weak self] in
+                        PeerDiscovery.probeViewing(url: url) { actual in
+                            DispatchQueue.main.async {
+                                guard let self else { return }
+                                if let actual {
+                                    self.hubModel?.setPeerViewing(id: id, viewing: actual)
                                 }
+                                self.openingPeerIDs.removeAll { $0 == id }
                             }
                         }
                     }

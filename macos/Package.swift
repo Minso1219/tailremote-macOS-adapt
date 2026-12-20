@@ -99,7 +99,11 @@ packageTargets.append(contentsOf: [
         ]
     ),
     .target(name: "VirtualDisplay", linkerSettings: [.linkedFramework("CoreGraphics"), .linkedFramework("Foundation")]),
-    .executableTarget(name: "TailRemote", dependencies: ["CTailRTC", "VirtualDisplay"]),
+    .executableTarget(
+        name: "TailRemote",
+        dependencies: ["CTailRTC", "VirtualDisplay"],
+        linkerSettings: [.linkedFramework("WebKit")]
+    ),
     .testTarget(name: "HostHTTPServerTests", dependencies: ["TailRemote"])
 ])
 

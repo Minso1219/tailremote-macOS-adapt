@@ -80,6 +80,7 @@ enum BinaryInputFrame: Equatable {
 @MainActor
 final class PlatformInputSession: NSObject {
     private let sessionID = UUID().uuidString
+    private let keyEventSource: CGEventSource? = CGEventSource(stateID: .hidSystemState)
     private var display: CGDirectDisplayID
     private var bounds: CGRect
     private var keysDown: [CGKeyCode] = []
@@ -126,10 +127,10 @@ final class PlatformInputSession: NSObject {
         if let pinchLocation { postMagnify(at: pinchLocation, phase: 4, amount: 0) }
         pinchLocation = nil
         for key in keysDown {
-            let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false)
-            if Self.modifierKeys.contains(key) { event?.type = .flagsChanged }
-            event?.flags = []
-            event?.post(tap: .cghidEventTap)
+            guard let event = CGEvent(keyboardEventSource: keyEventSource, virtualKey: key, keyDown: false) else { continue }
+            if Self.modifierKeys.contains(key) { event.type = .flagsChanged }
+            event.flags = Self.nonCoalesced
+            postEvent(event)
         }
         keysDown.removeAll()
         if !buttonsDown.isEmpty, let point = CGEvent(source: nil)?.location ?? lastPointerLocation {
@@ -464,7 +465,7 @@ final class PlatformInputSession: NSObject {
 
     private func postKey(code: String, down: Bool, modifiers: Int, isRepeat: Bool) {
         guard let key = Self.keyCodes[code],
-              let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: down) else { return }
+              let event = CGEvent(keyboardEventSource: keyEventSource, virtualKey: key, keyDown: down) else { return }
         if down {
             if !keysDown.contains(key) { keysDown.append(key) }
         } else {
@@ -472,6 +473,12 @@ final class PlatformInputSession: NSObject {
         }
         if Self.modifierKeys.contains(key) { event.type = .flagsChanged }
         var eventFlags = flags(fromBits: modifiers)
+        eventFlags.insert(Self.nonCoalesced)
+        for modifier in Self.deviceModifierFlags where modifiers & modifier.bit != 0 {
+            let rightHeld = keysDown.contains(modifier.rightKey)
+            if rightHeld { eventFlags.insert(modifier.rightFlag) }
+            if !rightHeld || keysDown.contains(modifier.leftKey) { eventFlags.insert(modifier.leftFlag) }
+        }
         if let classification = Self.keyClassificationFlags[key] {
             eventFlags.formUnion(classification)
         }
@@ -527,6 +534,14 @@ final class PlatformInputSession: NSObject {
 
     private static let fnKeyCode: CGKeyCode = 0x3F
     private static let modifierKeys: ClosedRange<CGKeyCode> = 0x36...0x3F
+    private static let nonCoalesced = CGEventFlags(rawValue: 0x00000100) // NX_NONCOALESCEDMASK
+    // NX_DEVICE*KEYMASK values for Shift, Control, Option, and Command.
+    private static let deviceModifierFlags: [(bit: Int, leftKey: CGKeyCode, rightKey: CGKeyCode, leftFlag: CGEventFlags, rightFlag: CGEventFlags)] = [
+        (1, 0x38, 0x3C, CGEventFlags(rawValue: 0x00000002), CGEventFlags(rawValue: 0x00000004)),
+        (2, 0x3B, 0x3E, CGEventFlags(rawValue: 0x00000001), CGEventFlags(rawValue: 0x00002000)),
+        (4, 0x3A, 0x3D, CGEventFlags(rawValue: 0x00000020), CGEventFlags(rawValue: 0x00000040)),
+        (8, 0x37, 0x36, CGEventFlags(rawValue: 0x00000008), CGEventFlags(rawValue: 0x00000010)),
+    ]
     private static let nativeKeyClassificationFlags: CGEventFlags = [
         .maskNumericPad,
         .maskHelp,

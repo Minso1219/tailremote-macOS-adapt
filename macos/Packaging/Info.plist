@@ -24,6 +24,12 @@
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
+    <!-- Direct LAN viewer URLs use HTTP on peer IP addresses. -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoadsInWebContent</key>
+        <true/>
+    </dict>
     <key>NSBonjourServices</key>
     <array>
         <string>_tailremote._tcp</string>
